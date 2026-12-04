@@ -17,8 +17,16 @@ if [ -f "$DEST/.fetched" ] && [ "$(cat "$DEST/.fetched")" = "$STAMP" ]; then
     echo "starknet/garaga is in place"; exit 0
 fi
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
-curl -sSfL -m 600 -o "$WORK/garaga.tar.gz" "https://github.com/keep-starknet-strange/garaga/archive/$REV.tar.gz"
-tar -xzf "$WORK/garaga.tar.gz" -C "$WORK" "garaga-$REV/src" "garaga-$REV/README.md" "garaga-$REV/LICENSE"
+# Fetched as the commit, not as an archive: git checks every object it receives against its hash,
+# so what is checked out is the tree of $REV and nothing else, as tools/install_toolchain.sh does
+# for the Python side of Garaga. (An archive from GitHub carries no sum to compare with.)
+git init -q "$WORK/repo"
+git -C "$WORK/repo" fetch -q --depth 1 https://github.com/keep-starknet-strange/garaga.git "$REV"
+if [ "$(git -C "$WORK/repo" rev-parse FETCH_HEAD)" != "$REV" ]; then
+    echo "garaga: the commit fetched is not $REV" >&2; exit 1
+fi
+mkdir "$WORK/garaga-$REV"
+git -C "$WORK/repo" archive FETCH_HEAD src README.md LICENSE | tar -x -C "$WORK/garaga-$REV"
 ( cd "$WORK/garaga-$REV" && patch -s -p1 <"$PATCH" )
 rm -rf "$DEST"; mv "$WORK/garaga-$REV" "$DEST"
 printf '%s\n' "$STAMP" >"$DEST/.fetched"
