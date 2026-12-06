@@ -12,7 +12,7 @@ Do not edit the generated packages; regenerate them. They are tested through `pf
 ```sh
 . tools/toolchain.env
 sh tools/starknet/garaga.sh                    # once: Garaga's Cairo sources, patched (see below)
-(cd starknet/pf_registry && snforge test)      # 24 tests against real proofs
+(cd starknet/pf_registry && snforge test)      # 25 tests against real proofs
 sh tools/starknet/refresh_fixture.sh           # after any circuit change
 sh tools/starknet/devnet_demo.sh               # the whole flow on a local network
 sh tools/starknet/sepolia_demo.sh              # the same flow on a public network; needs a funded account
