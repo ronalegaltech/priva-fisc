@@ -393,3 +393,25 @@ fn test_invoice_shown_in_a_one_buyer_proof_is_refused_in_a_batch() {
     s.registry.attest_one_buyer(same_invoices_one_buyer_proof());
     s.registry.attest_batch(batch_proof());
 }
+
+// --- the length of the public values ---
+
+/// A registry deployed with the verifier about one buyer in the place of the batch verifier: the
+/// proof verifies, but it has 27 public values where a batch has 26, and is refused for that.
+#[test]
+#[should_panic(expected: 'unexpected public values')]
+fn test_proof_of_another_kind_under_a_misplaced_verifier_is_refused() {
+    let one_buyer_class = *declare("PfDebtorK10Verifier").unwrap().contract_class().class_hash;
+    let registry_class = declare("PrivaFiscRegistry").unwrap().contract_class();
+    let none: u256 = 0;
+    let mut ctor: Array<felt252> = array![];
+    owner().serialize(ref ctor);
+    one_buyer_class.serialize(ref ctor); // in the place of the batch verifier
+    one_buyer_class.serialize(ref ctor);
+    none.serialize(ref ctor);
+    none.serialize(ref ctor);
+    none.serialize(ref ctor);
+    one_buyer_class.serialize(ref ctor);
+    let (address, _) = registry_class.deploy(@ctor).unwrap();
+    IPrivaFiscRegistryDispatcher { contract_address: address }.attest_batch(one_buyer_proof());
+}
