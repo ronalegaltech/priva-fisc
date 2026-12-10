@@ -1,4 +1,5 @@
-"""Country formats the tools read. Mirrors noir/pf_efi/src/format.nr: the two must stay byte-identical.
+"""Country formats the tools read. Mirrors noir/pf_efi/src/format.nr: the two must stay byte-identical,
+and tools/efi/test_formats.py checks that they are. docs/FORMATS.md says how a format is added.
 
 The fiscalization systems read here exchange the same two signed messages and sign them the same
 way. A format holds what differs from one country to the other: the address of the schema, the
@@ -131,6 +132,34 @@ class Format:
         p0, p1, p2, p3, p4 = self._response_parts()
         return re.compile(re.escape(p0) + b"(.{36})" + re.escape(p1) + b"(.{25})" + re.escape(p2)
                           + b"(.{36})" + re.escape(p3) + b"(.{36})" + re.escape(p4), re.S)
+
+    # --- the same format as the circuits hold it ---
+    @property
+    def noir_name(self) -> str:
+        """The name of this format's constant in noir/pf_efi/src/format.nr."""
+        return self.country.upper()
+
+    @property
+    def response_offsets(self):
+        """Where in the response template its four values start: RequestUUID, SendDateTime, UUID, FIC."""
+        p0, p1, p2, p3, _ = self._response_parts()
+        at_request_uuid = len(p0)
+        at_send_date_time = at_request_uuid + 36 + len(p1)
+        at_response_uuid = at_send_date_time + 25 + len(p2)
+        return at_request_uuid, at_send_date_time, at_response_uuid, at_response_uuid + 36 + len(p3)
+
+    def noir_source(self) -> str:
+        """This format as format.nr writes it. A format is entered once, here; the constant the
+        circuits are built with is this text, so nobody counts the offsets by hand."""
+        def text(b: bytes) -> str:
+            return '"' + b.decode("ascii").replace("\\", "\\\\").replace('"', '\\"') + '"'
+        a, b, c, d = self.response_offsets
+        return (f"pub global {self.noir_name}: Format<{len(self.request_head)}, {len(self.response_template)}> = Format {{\n"
+                f"    request_head: {text(self.request_head)}\n        .as_bytes(),\n"
+                f"    response: {text(self.response_template)}\n        .as_bytes(),\n"
+                f"    at_request_uuid: {a},\n    at_send_date_time: {b},\n    at_response_uuid: {c},\n    at_fic: {d},\n"
+                f"    device_required: {'true' if self.device_required else 'false'},\n"
+                f"    new_year_clock: {self.new_year_clock},\n}};\n")
 
     def one_buyer_circuit(self, slots: int, longest: int = 2048) -> str:
         """The circuit about one buyer with this many slots for requests of up to `longest` bytes."""

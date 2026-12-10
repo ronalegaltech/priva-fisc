@@ -82,6 +82,7 @@ in_dir() { ( cd "$1" && shift && "$@" ); }
 
 step "pf_xmldsig unit tests"       in_dir noir/pf_xmldsig nargo test
 step "pf_efi unit tests"           in_dir noir/pf_efi nargo test
+step "country formats, tools and circuits" python3 tools/efi/test_formats.py
 step "python hash against circuits" python3 tools/efi/test_poseidon2.py
 step "authority receipt"           python3 tools/efi/test_leaf_response.py
 step "taxpayer request"            python3 tools/efi/test_leaf_request.py

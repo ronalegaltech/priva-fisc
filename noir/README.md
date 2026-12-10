@@ -72,6 +72,10 @@ specification's example, with the prefix `ns2`. In the Albanian format the devic
 because a non-cash invoice carries none: it may occur once or not at all, and an invoice without
 one has device 0. Only the statement about one buyer has circuits for this format.
 
+The tools hold the same formats in `tools/efi/formats.py`. `tools/efi/test_formats.py` checks that
+the two files agree and that each circuit is built with the format that names it;
+`../docs/FORMATS.md` says how a format is added.
+
 ## An answer in which the authority signs content
 
 `einvoice.nr` reads another kind of document: the authority's signed answer to "get my

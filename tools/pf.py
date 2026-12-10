@@ -7,6 +7,7 @@
   pf.py prove  --einvoices ANSWER.xml --buyer NUIS:NUMBER --out DIR --threshold ALL --context HEX
   pf.py verify DIR [--context HEX] [--ledger FILE] [--taxpayer-cert FILE] [--buyer TYPE:NUMBER]
                    [--seller TYPE:NUMBER] [--since YYYYMMDD]
+  pf.py formats [--noir NAME]                    (the country formats this tool reads)
   (with --synthetic, --format al writes the invented invoices in the Albanian format)
 
 `prove` runs on the taxpayer's machine. It reads signed request/response files (in ordinal order),
@@ -71,6 +72,8 @@ was written against; the Albanian one against the published specification only).
 read from the files themselves. Each format has its own circuits, and `verify` says which format a
 proof is in. For Albanian files only the statement about one buyer (--buyer) is built; the amounts
 are then in lek, and a non-cash invoice, which carries no device code there, counts like any other.
+`formats` lists the formats with what each was written against and which statements are built for
+it; `formats --noir NAME` prints a format as the circuits hold it (docs/FORMATS.md).
 
 E-invoices as the authority states them (--einvoices). In Albania's e-invoice service the
 taxpayer's software can ask the central system for its e-invoices and gets back a list signed by
@@ -664,6 +667,25 @@ def verify(a):
     return 0 if production else 2
 
 
+def list_formats(a):
+    """The formats this tool reads, or one of them as noir/pf_efi/src/format.nr holds it."""
+    if a.noir:
+        try:
+            print(formats.by_name(a.noir).noir_source(), end="")
+        except formats.UnknownFormat as e:
+            sys.exit(f"error: {e}")
+        return 0
+    for f in formats.ALL:
+        built = (["a consecutive run of one taxpayer's invoices"] if f.has_batch_circuits else []) \
+            + [f"invoices issued to one buyer ({f.one_buyer_capacity()} in one proof)"]
+        print(f"{f.name}  {f.country}")
+        print(f"    written against  : {f.basis}")
+        print(f"    statements built : {'; '.join(built)}")
+        print(f"    amounts in       : {f.currency}")
+    print("Another signed message is read for Albania: the answer of its e-invoice service (prove --einvoices).")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -690,7 +712,11 @@ def main():
     v.add_argument("--buyer", metavar="TYPE:NUMBER", help="the buyer this proof must be about; another one is refused")
     v.add_argument("--seller", metavar="TYPE:NUMBER", help="the seller a proof about e-invoices must be about")
     v.add_argument("--since", metavar="YYYYMMDD", help="refuse a proof about e-invoices whose answer the authority dated before this day")
+    f = sub.add_parser("formats")
+    f.add_argument("--noir", metavar="NAME", help="print this format as the circuits hold it (noir/pf_efi/src/format.nr)")
     a = ap.parse_args()
+    if a.cmd == "formats":
+        return list_formats(a)
     try:
         return prove(a) if a.cmd == "prove" else verify(a)
     except agg.StepFailed as e:

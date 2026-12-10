@@ -116,6 +116,14 @@ message has been seen. The response is spelled as in the specification's example
 `ns2`; a service that spells it otherwise needs another template in `format.nr`. Nothing Albanian
 is in the Starknet registry, whose verifier for this statement is the Montenegrin circuit's.
 
+A format is written twice, twelve lines in `format.nr` for the circuits and about ten in
+`tools/efi/formats.py` for the tools. `tools/efi/test_formats.py` checks without a compiler that the
+two hold the same format and that every circuit is built with the format that names it;
+`python3 tools/pf.py formats` lists the formats, and with `--noir NAME` prints one as the circuits
+hold it, offsets counted. `docs/FORMATS.md` says what a country must provide for
+the method to apply, how a further format of this kind is added and checked, and where a format is
+not enough.
+
 ### A third statement: e-invoices as the authority states them (Albania)
 
 In the receipts above the authority signs four values and none of them is an amount. Albania's
@@ -194,6 +202,7 @@ have to be confirmed on a real message. Nothing of it is in the Starknet registr
 | `tools/` | `pf.py prove` and `pf.py verify`, the spot-check tool, a demonstration (`demo.py`), witness builders, test runners, and a script that runs the whole flow on a local Starknet network. |
 | `registry/` | Authority keys a verifier may accept. |
 | `docs/SDD-v0.5.md` | Design document (in Turkish). |
+| `docs/FORMATS.md` | Country formats: what one holds, how one is added and checked. |
 
 ## Running it
 
