@@ -41,6 +41,9 @@ def buyer_id(doc: bytes, doc_len=None, size: int = SIZE) -> int:
         raise BuyerError("document longer than the circuit allows")
     arr = doc + bytes(size - len(doc))
 
+    # Canonical XML keeps a processing instruction as written; its text may hold `<Buyer `.
+    if b"<?" in arr:
+        raise BuyerError("the request holds a processing instruction")
     hits = [i for i in range(size - 6) if arr[i:i + 7] == b"<Buyer "]
     if len(hits) != 1:
         raise BuyerError("<Buyer> is missing or repeated")

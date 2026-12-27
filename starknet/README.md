@@ -155,9 +155,17 @@ A verifier holds the verification key of its circuit, and the registry holds the
 aggregate must name for the circuits it was built from. After a change to one of these circuits
 the packages here are generated again and the contracts on Sepolia stay as they were, until the
 script is run again: the hashes above tell whether the two still agree. Since the toolchain moved
-to Scarb 2.22.0 a build no longer gives these hashes even with the circuits unchanged. The
-circuits have not changed since: the registry on Sepolia and the one on mainnet hold the
-verification keys of the same circuits.
+to Scarb 2.22.0 a build no longer gives these hashes even with the circuits unchanged. Until
+27 Dec 2026 the circuits had not changed since, and the registry on Sepolia and the one on mainnet
+held the verification keys of the circuits here. On that day the circuits about one buyer changed
+(their reader refuses a request that holds a processing instruction; Limits in the main README),
+and `pf_debtor_k10_verifier` was generated again from the new `debtor_k10`: its constants are the
+one file of the three verifiers that changed. `PfDebtorK10Verifier` as declared on Sepolia and on
+mainnet therefore holds the key of the circuit as it stood before; it accepts proofs of that
+circuit and refuses proofs of this one, and it has not been declared again. The other two
+verifiers and the three values the registry holds for an aggregate are those of the circuits
+here: the aggregate proof the tests held until that day (made on 23 Nov 2026) names the same
+three values that `tools/efi/agg.py circuits` gives now.
 
 Declaring is most of the cost: 137, 135 and 137 STRK for the three verifiers and 18 STRK for the
 registry (4.81, 4.74 and 4.81 * 10^9 L2 gas, and 0.62 * 10^9). The ECIP helper was already

@@ -7,7 +7,9 @@
 //
 // How the identifier is read without an XML parser:
 //   * The seven bytes `<Buyer ` must occur exactly once in the whole byte array. Canonical XML
-//     never leaves a raw '<' inside a value or in text, so they can only start an element.
+//     never leaves a raw '<' inside a value or in text. It does keep a processing instruction as
+//     it was written, and the text of one may hold those seven bytes where no element is, so a
+//     request that holds `<?` anywhere is refused. What is left can only start an element.
 //   * Inside that start tag the same one-pass scan as for <Invoice> (request.nr): ` IDNum="` and
 //     ` IDType="` are recognised only outside quoted values while the tag is open, exactly once
 //     each. A single quote, a tab or a line break at tag level is refused.
@@ -168,7 +170,20 @@ fn pack_id_num(b: [u8; 21]) -> (Field, Field) {
     (acc, pow)
 }
 
+/// Refuses a request that holds a processing instruction, wherever it stands: the two bytes `<?`
+/// occur in canonical XML only where one begins. For two bytes a and b, 256 * a + b is 15423 only
+/// when they are '<' and '?', so the product of all the differences is zero exactly when some
+/// pair of neighbours is that pair.
+fn refuse_processing_instructions<let M: u32>(doc: [u8; M]) {
+    let mut product: Field = 1;
+    for i in 0..(M - 1) {
+        product = product * ((doc[i] as Field) * 256 + (doc[i + 1] as Field) - 15423);
+    }
+    assert(product != 0, "buyer: the request holds a processing instruction");
+}
+
 pub fn extract_buyer<let M: u32>(doc: [u8; M]) -> BuyerFields {
+    refuse_processing_instructions(doc);
     let start = find_buyer_tag(doc);
     let (num_at, type_at, tag_end) = scan_buyer_tag(doc, start);
     let kind = pack_id_type(read(doc, type_at));
@@ -325,4 +340,27 @@ fn test_rejects_line_break_at_tag_level() {
 fn test_rejects_a_length_over_the_array() {
     let doc = doc_of("<Invoice><Buyer IDNum=\"12345678\" IDType=\"TIN\"></Buyer><Items></Items></Invoice></RegisterInvoiceRequest>");
     let _ = buyer_of_signed_request(doc, 1025);
+}
+
+// 27 Dec 2026, found by tools/efi/test_mutations.py: with the buyer written under a prefix, the
+// reader took a buyer from the text of a processing instruction.
+
+#[test(should_fail_with = "buyer: the request holds a processing instruction")]
+fn test_rejects_a_buyer_tag_inside_a_processing_instruction() {
+    let _ = extract_buyer(doc_of(
+        "<Invoice><?x <Buyer IDNum=\"99999999\" IDType=\"TIN\" Name=\"n\">?><p:Buyer xmlns:p=\"https://efi.tax.gov.me/fs/schema\" IDNum=\"12345678\" IDType=\"TIN\"></p:Buyer></Invoice>",
+    ));
+}
+
+#[test(should_fail_with = "buyer: the request holds a processing instruction")]
+fn test_rejects_a_processing_instruction_beside_the_buyer() {
+    let _ = extract_buyer(doc_of("<Invoice><?x y?><Buyer IDNum=\"12345678\" IDType=\"TIN\"></Buyer></Invoice>"));
+}
+
+#[test(should_fail_with = "buyer: the request holds a processing instruction")]
+fn test_rejects_a_processing_instruction_in_the_last_two_bytes() {
+    let mut doc = doc_of("<Invoice><Buyer IDNum=\"12345678\" IDType=\"TIN\"></Buyer></Invoice>");
+    doc[1022] = 60;
+    doc[1023] = 63;
+    let _ = extract_buyer(doc);
 }

@@ -64,6 +64,13 @@ def main():
         ("number of 21 characters", doc.replace(b'<Buyer IDNum="12345678"', b'<Buyer IDNum="123456789012345678901"'), None, None),
         ("type in lower case", doc.replace(b'IDType="TIN" Name', b'IDType="tin" Name'), None, None),
         ("single-quoted value in the tag", tag and doc.replace(b'IDType="TIN" Name', b"IDType=\"TIN\" X='y' Name"), None, None),
+        # Found on 27 Dec 2026 by test_mutations.py: canonical XML keeps a processing instruction as
+        # written. With the real buyer under a prefix the reader took the buyer from its text.
+        ("a buyer tag inside a processing instruction, the real buyer under a prefix",
+         doc.replace(b"<Buyer ", b'<?x <Buyer IDNum="99999999" IDType="TIN" Name="n">?><p:Buyer xmlns:p="https://efi.tax.gov.me/fs/schema" ', 1)
+            .replace(b"</Buyer>", b"</p:Buyer>", 1), None, None),
+        ("a processing instruction beside the buyer", doc.replace(b"<Buyer ", b"<?x y?><Buyer ", 1), None, None),
+        ("a processing instruction after the signed bytes", doc + b"<?x y?>", len(doc), None),
         ("signature ends before the buyer", doc, doc.index(b"<Buyer "), None),
         ("signature ends right after the buyer", doc, after_buyer, None),
     ]

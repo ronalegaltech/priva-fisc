@@ -351,20 +351,23 @@ Apple M3, 16 GB.
 | 7 invoices of 30 lines (two such leaves, one node) | same circuits | 120 s | about 5 GB | 10.7 KB |
 | 3 invoices of 70 lines (one leaf of 3 requests of up to 16,384 bytes) | 4,028,042 per leaf | 89 s | about 5 GB | 10.7 KB |
 | 1 invoice of 150 lines (one leaf of 1 request of up to 32,768 bytes) | 2,517,213 per leaf | 87 s | about 5 GB | 10.7 KB |
-| 7 invoices of 12 lines to one buyer (requests of up to 4,096 bytes) | 3,672,650 | 35 s | about 4 GB | 11.1 KB |
+| 7 invoices of 12 lines to one buyer (requests of up to 4,096 bytes) | 3,728,419 | 35 s | about 4 GB | 11.1 KB |
 | 4 invoices of 30 lines to one buyer (requests of up to 8,192 bytes) | 3,325,430 | 39 s | about 4 GB | 11.1 KB |
 | 2 invoices of 70 lines to one buyer (requests of up to 16,384 bytes) | 2,896,505 | 37 s | about 4 GB | 11.1 KB |
 | 1 invoice of 150 lines to one buyer (a request of up to 32,768 bytes) | 2,694,845 | 52 s | about 4 GB | 11.1 KB |
 | one spot-check opening | 8,387 for a leaf of 10; 7,959 and 7,758 for leaves of 5 and 3 | about 1 s | under 0.1 GB | 17 KB file |
 
-Time is the whole run of `pf.py prove` on invented invoices, from signed requests to a proof on
-disk (23 Nov 2026; the four rows about one buyer 24 Nov 2026; the two rows dated otherwise were
-run on circuits about one percent smaller and not again). An aggregate costs about 40 s more for
-every further leaf of ten short invoices and about 48 s for every further leaf of five longer
-ones; times vary by a tenth from run to run. Leaves are proved one after another, so memory does
-not grow with the number of invoices. The statement about one buyer has 381,165 gates for one
-invoice and 3,717,548 for ten. The limit of the setup used is 4,194,304 gates, and the large
-circuits were sized to it: the leaf of three long requests sits 4% under it.
+Time is the whole run of `pf.py prove` on invented invoices, from signed requests to a proof on disk
+(23 Nov 2026; the four rows about one buyer 24 Nov 2026; the two rows dated otherwise were run on
+circuits about one percent smaller and not again). The circuits about one buyer grew by two gates
+for each byte of a request on 27 Dec 2026 (see Limits): the gates of the row for 4,096 bytes are of
+that day and its time is the earlier one, and the three rows for longer requests stand as measured
+before, because those circuits have not been compiled since. An aggregate costs about 40 s more for
+every further leaf of ten short invoices and about 48 s for every further leaf of five longer ones;
+times vary by a tenth from run to run. Leaves are proved one after another, so memory does not grow
+with the number of invoices. The statement about one buyer has 385,257 gates for one invoice and
+3,756,258 for ten. The limit of the setup used is 4,194,304 gates, and the large circuits were sized
+to it: the leaf of three long requests sits 4% under it.
 
 A second machine, AMD Ryzen 7 8845HS with 30 GB under Ubuntu 22.04, ran `sh tools/test.sh full`
 from a fresh clone at `d36b61a` on 1 Dec 2026, compiling included: all passed in 2 h 9 min, and
@@ -387,7 +390,12 @@ so were the ones on mainnet. A verifier holds the verification key of its circui
 registry holds the values an aggregate must name for the circuits it was built from, so a later
 change to one of these circuits leaves the contracts already declared behind until they are
 declared again; `starknet/README.md` lists the class hashes to compare. That happened once: the
-registry of the first run (20 Nov 2026) accepts proofs of the circuits of that day only. The
+registry of the first run (20 Nov 2026) accepts proofs of the circuits of that day only. And it
+holds for one verifier since 27 Dec 2026. The circuits about one buyer changed that day (their
+reader now refuses a request that holds a processing instruction, see Limits), so
+`PfDebtorK10Verifier` as declared on Sepolia and on mainnet accepts proofs of the circuit as it
+stood before and refuses proofs of the circuit as it is here. It has not been declared again. The
+batch circuit and the circuits of an aggregate are the ones those contracts were built from. The
 circuits about one buyer for longer requests and the Albanian circuits have no verifier and are
 on neither network.
 
@@ -406,16 +414,17 @@ on neither network.
   of up to 4,096, 4 of up to 8,192, 2 of up to 16,384, or 1 of up to 32,768. More invoices to
   one buyer than that take several proofs, each with a threshold of its own. For Albanian files
   it reads requests of up to 2,048 bytes only.
-- Compiling the circuit about one buyer for a request of 32,768 bytes (`debtor_k1_m32768`)
-  needs room. On the laptop of the measurements (16 GB of memory) the compiler ran for seven
-  minutes in 0.6 GB and then took 18 GB of swap in 45 seconds, where we stopped it; a compile
-  that finished (eleven minutes) had started with 29 GB of disk free, and one that started with
-  25 GB filled the disk (24 Nov 2026). We have not found out why: the leaf of an aggregate for a
-  request of the same length compiles in seven minutes within 6 GB. The tools do not start that
-  compile with less than 30 GB of disk free, and stop any compile when free disk falls under
-  12 GB. The circuit was compiled and tested on its own in a working copy (the cases of
-  `test_debtor.py --longest`, and one proof made and verified); it is not part of `test.sh full`
-  unless asked for, so the full run from a fresh copy does not cover it.
+- Compiling the circuit about one buyer for a request of 32,768 bytes (`debtor_k1_m32768`) needs
+  room. On the laptop of the measurements (16 GB of memory) the compiler ran for seven minutes in
+  0.6 GB and then took 18 GB of swap in 45 seconds, where we stopped it; a compile that finished
+  (eleven minutes) had started with 29 GB of disk free, and one that started with 25 GB filled the
+  disk (24 Nov 2026). We have not found out why: the leaf of an aggregate for a request of the same
+  length compiles in seven minutes within 6 GB. The tools do not start that compile with less than
+  30 GB of disk free, and stop any compile when free disk falls under 12 GB (`PF_DISK_FLOOR_GB` sets
+  another floor, for a run one watches on a machine that has less). The circuit was compiled and
+  tested on its own in a working copy (the cases of `test_debtor.py --longest`, and one proof made
+  and verified); it is not part of `test.sh full` unless asked for, so the full run from a fresh
+  copy does not cover it.
 - Compiling the circuit about one buyer for requests of 16,384 bytes (`debtor_k2_m16384`) takes
   more memory than any other step: a peak of 28.1 GB resident on a Linux x86_64 machine with
   30 GiB, growing about 1.5 GB a second, which brought that machine close to locking up (1 Dec
@@ -430,6 +439,24 @@ on neither network.
   affected too: `pf.py verify` finds the circuit of a proof about one buyer by deriving the key of
   each circuit with its number of slots, so a proof with two slots makes it compile this circuit,
   and an invalid proof with one slot the circuit for 32,768 bytes.
+- Until 27 Dec 2026 the reader of the buyer could be misled by a processing instruction. Canonical
+  XML keeps one as it was written, its text may hold the characters of a `<Buyer>` start tag, and a
+  schema does not look at it. The reader finds the buyer by those characters and does not see a
+  buyer written under a namespace prefix, so a request with the real buyer under a prefix and
+  another one written inside a processing instruction gave a proof about the other. The published
+  schema allows such a request; whether the administration's service takes one we have not tried.
+  `tools/efi/test_mutations.py` found it: it alters an invented request thousands of times, reads
+  the buyer of every copy with the reader and with an XML parser, and asks that on every copy the
+  schema allows the reader gives the parser's buyer or refuses. The reader now refuses any request
+  that holds `<?` (`noir/pf_efi/src/buyer.nr`), which costs two gates for each byte of a request.
+  Proofs about one buyer made before that day came from the circuits without this check, and the
+  verifier of that kind on Starknet still is the one of those circuits (see above). On the laptop of
+  the measurements, with 10 GB of disk free that day, the circuits for requests of up to 2,048 and
+  4,096 bytes were compiled and tested again. The three for longer requests were not: compiling the
+  one for 8,192 bytes was stopped at a disk floor of 8 GB after 50 seconds, and the two after it ask
+  for 30 GB. Until they are compiled on a machine with the room, `test.sh full` has not passed its
+  two steps that need them ("one buyer, longer requests" and "command line, long invoices") on the
+  circuits as they are.
 - On Starknet the statement about one buyer has a verifier for the circuit of ten short
   requests only. The four circuits for longer requests have none, so their proofs are checked
   off chain (`pf.py verify`) and cannot be recorded in the registry. The reason is cost: every

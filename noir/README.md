@@ -8,9 +8,9 @@ Noir 1.0.0, proved with Barretenberg 6.0.0 (`bb prove -t evm`, hiding mode).
 | `pf_efi` | library | `request.nr` reads a taxpayer-signed `RegisterInvoiceRequest`; `buyer.nr` reads the buyer named in it; `response.nr` rebuilds the authority-signed `RegisterInvoiceResponse` (318 bytes in the Montenegrin format); `format.nr` holds what differs from one country to another (fixed text, and whether every invoice names a device); `einvoice.nr` reads an answer of the Albanian e-invoice service that lists e-invoices with their amounts and status; `batch.nr` is the statement over K invoices; `debtor.nr` is the statement over invoices issued to one buyer; `agg.nr` holds the aggregation method: runs of invoices, how two runs are joined, the sorted-list check; `spot.nr` locates one opened invoice under the root of an aggregate. |
 | `pf_agg` | library | The proofs above the leaves: a node verifies two proofs of adjacent runs, the top verifies the proof of the whole run and the sorted-list proof. |
 | `batch_k1`, `batch_k10` | circuit | 1 and 10 invoices in one proof. |
-| `debtor_k1`, `debtor_k10` | circuit | 1 and up to 10 invoices issued to one buyer: number of invoices, buyer tag, total at least a threshold (381,165 and 3,717,548 gates; about 4 s and 33 s with `pf.py prove --buyer`). |
-| `debtor_al_k1`, `debtor_al_k10` | circuit | The same statement for invoices in the Albanian format (see below). An invoice without a device code has device 0 in its opening commitment (385,176 and 3,756,153 gates). |
-| `debtor_k7_m4096`, `debtor_k4_m8192`, `debtor_k2_m16384`, `debtor_k1_m32768` | circuit | The same statement for longer requests: up to 7 invoices whose requests are at most 4,096 bytes, 4 of up to 8,192, 2 of up to 16,384, 1 of up to 32,768 (3,672,650, 3,325,430, 2,896,505 and 2,694,845 gates). `pf.py` takes the circuit for the shortest requests that holds the invoices given. No aggregated form: more invoices to one buyer take several proofs. Montenegrin format only, and no Starknet verifier: these proofs are checked off chain. |
+| `debtor_k1`, `debtor_k10` | circuit | 1 and up to 10 invoices issued to one buyer: number of invoices, buyer tag, total at least a threshold (385,257 and 3,756,258 gates; about 4 s and 33 s with `pf.py prove --buyer`). |
+| `debtor_al_k1`, `debtor_al_k10` | circuit | The same statement for invoices in the Albanian format (see below). An invoice without a device code has device 0 in its opening commitment (389,268 and 3,794,263 gates). |
+| `debtor_k7_m4096`, `debtor_k4_m8192`, `debtor_k2_m16384`, `debtor_k1_m32768` | circuit | The same statement for longer requests: up to 7 invoices whose requests are at most 4,096 bytes, 4 of up to 8,192, 2 of up to 16,384, 1 of up to 32,768 (3,728,419 gates for the first; 3,325,430, 2,896,505 and 2,694,845 for the others as measured before 27 Dec 2026, when the reader of the buyer grew by two gates for each byte of a request, and not compiled since). `pf.py` takes the circuit for the shortest requests that holds the invoices given. No aggregated form: more invoices to one buyer take several proofs. Montenegrin format only, and no Starknet verifier: these proofs are checked off chain. |
 | `einvoice_al_k10` | circuit | Up to 10 open e-invoices of one seller to one buyer, read from ONE answer of Albania's e-invoice service in which the authority signs amount, parties and status of every e-invoice: number of e-invoices, buyer tag, seller tag, day of the answer, total at least a threshold (945,269 gates; about 10 s with `pf.py prove --einvoices`). Statement and limits in `pf_efi/src/einvoice.nr`. |
 | `agg_leaf_k10`, `agg_leaf_k5_m8192`, `agg_leaf_k3_m16384`, `agg_leaf_k1_m32768` | circuit | Aggregation leaves, one for each length of request: up to 10 invoices whose requests are at most 2,048 bytes, 5 of up to 8,192, 3 of up to 16,384, 1 of up to 32,768. A leaf checks its invoices (it may hold fewer than it has slots) and publishes a blinded commitment to the run. 3,368,744, 3,835,607, 4,028,042 and 2,517,213 gates. |
 | `agg_leaf_k1`, `agg_leaf_k1_m4096` | circuit | Two leaves of one invoice (requests of up to 2,048 and 4,096 bytes): a second, small family of leaf circuits, with which the tests build trees that mix leaf circuits without proving the large ones. 346,893 and 491,581 gates. |
@@ -20,7 +20,7 @@ Noir 1.0.0, proved with Barretenberg 6.0.0 (`bb prove -t evm`, hiding mode).
 | `agg_leaf_k*_open`, `agg_sorted_s4096_open` | helper | Executed by the prover to get the private inputs of the next proof up. Never proved, never shared. |
 | `spot_open_k1`, `spot_open_k3`, `spot_open_k5`, `spot_open_k10` | circuit | Spot check against an aggregated proof, one circuit for each number of slots a leaf can have: an opened invoice sits under the published root; whether it is the first, the last, and whether it covers the point of the total the verifier drew. About 8,000 gates. |
 | `open_invoice`, `poseidon2_check` | helper | Circuit forms of the opening commitment and of the hash. Executed only by `tools/efi/test_poseidon2.py`, which checks the Python implementation the tools use against them. |
-| `buyer_check` | helper | The buyer identifier of one whole request, as `buyer.nr` reads it (45,712 gates for a 2,048-byte request). Executed only by `tools/efi/test_buyer.py`, which checks the Python reference (`tools/efi/buyer.py`) against it. |
+| `buyer_check` | helper | The buyer identifier of one whole request, as `buyer.nr` reads it (49,806 gates for a 2,048-byte request). Executed only by `tools/efi/test_buyer.py`, which checks the Python reference (`tools/efi/buyer.py`) against it. |
 | `rsa_key_hash` | helper | Key hash of an RSA modulus, as the circuits publish it. |
 | `leaf_request_v0`, `leaf_response_v0` | circuit | A request or a receipt on its own. Used for component tests and benchmarks. |
 
@@ -53,6 +53,14 @@ them, in UTC with `Z` or with any offset up to 14 hours, month, day and time of 
 time is committed to as written (its digits and how its zone is spelled); the year of an invoice
 is the year of that moment on the country's clock, which a time written in UTC does not show at
 the turn of the year.
+
+The buyer is the one element that is found by its bytes (`buyer.nr`). The seven bytes `<Buyer `
+must occur exactly once in the whole request, and that start tag is scanned as `<Invoice>` is.
+Canonical XML never leaves a raw `<` in a value or in text. It does keep a processing instruction
+as it was written, and the text of one may hold those seven bytes where no element is, so a
+request that holds `<?` anywhere is refused (since 27 Dec 2026; see Limits in the README above
+this one). A buyer written under a namespace prefix is not found, and such a request is refused
+like one without a buyer.
 
 ## Country formats
 
@@ -161,10 +169,12 @@ Outside a circuit the tools compute Poseidon2 in Python (`tools/efi/poseidon2.py
 
 ```sh
 (cd pf_xmldsig && nargo test)                  # 39
-(cd pf_efi && nargo test)                      # 117
+(cd pf_efi && nargo test)                      # 137
 python3 ../tools/efi/test_leaf_response.py     # 7 cases
 python3 ../tools/efi/test_leaf_request.py      # 40 cases: 15 shapes the schema allows, 24 it does not or that were tampered with
 python3 ../tools/efi/test_replay.py            # 6 checks on an invoice signed again
+python3 ../tools/efi/test_buyer.py             # the reader of the buyer and its Python counterpart on whole requests: 18 cases
+python3 ../tools/efi/test_mutations.py         # the same reader against an XML parser on 5,000 altered requests (no compiler; --xsd-dir for the published schema)
 python3 ../tools/efi/test_debtor.py            # invoices to one buyer: 23 cases (--k 10: 21; --format al for Albanian files)
 python3 ../tools/efi/test_debtor.py --long     # the same statement on the circuits for requests of up to 4,096, 8,192 and 16,384 bytes: 24 cases
 python3 ../tools/efi/test_debtor.py --longest  # and on the circuit for one request of up to 32,768 bytes: 7 cases; compiling it needs room, see below
@@ -186,7 +196,7 @@ bytes (6 GB of memory). The circuit about one buyer for a request of that length
 of 16 GB has, which goes to swap and so to disk (18 GB of it in 45 seconds when measured, see
 Limits in the main README). `tools/efi/agg.py` does not start that compile with less than 30 GB of
 disk free and stops any compile when free disk falls under 12 GB. The large circuits sit 4% to 20%
-under 2^22 gates (3,367,061 for the batch of 10, 3,756,153 for the Albanian statement about one
+under 2^22 gates (3,367,061 for the batch of 10, 3,794,263 for the Albanian statement about one
 buyer, 4,028,042 for the leaf of three requests of up to 16,384 bytes); past that, proving time
 and memory double. The leaves for long requests were sized to that bound: a request of 8,192 bytes
 costs about 780,000 gates and one of 16,384 about 1,360,000, against 347,000 for 2,048. Most of an

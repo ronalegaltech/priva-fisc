@@ -38,7 +38,9 @@
 //     name of its Header element. The header's start tag is scanned for SendDateTime.
 //   * The prover says where each counted <Einvoice ...> element starts. Canonical XML never leaves
 //     a raw '<' in text or inside an attribute value, so the bytes `<Einvoice ` can only be the
-//     start of such an element, wherever in the answer they are found.
+//     start of such an element, wherever in the answer they are found. (It does keep a processing
+//     instruction as written. The answer is the authority's own text, and this reader takes it
+//     that the authority puts none there; buyer.nr, which reads the taxpayer's text, refuses one.)
 //   * That start tag is scanned once, as <Invoice> is in request.nr: an attribute is recognised
 //     only where ` Name="` begins outside any quoted value while the tag is open, and each wanted
 //     attribute must occur exactly once. A single quote, a tab or a line break at tag level and a

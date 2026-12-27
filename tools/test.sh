@@ -91,6 +91,7 @@ step "another implementation (if given)" python3 tools/efi/test_foreign_requests
 step "real requests (if given)"    python3 tools/efi/test_real_requests.py
 step "one real pair (if given)"    python3 tools/efi/test_real_pair.py
 step "buyer named in a request"    python3 tools/efi/test_buyer.py
+step "altered requests and a parser" python3 tools/efi/test_mutations.py
 step "1 invoice"                   python3 tools/efi/test_batch.py --k 1
 step "1 invoice to one buyer"      python3 tools/efi/test_debtor.py
 step "the same, Albanian format"   python3 tools/efi/test_debtor.py --format al

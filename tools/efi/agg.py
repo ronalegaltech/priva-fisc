@@ -89,7 +89,9 @@ _compiled = {}
 # 18 GB of swap in 45 seconds on a machine with 16 GB of memory; an earlier attempt had filled the
 # disk (24 Nov 2026). So every compile is watched and stopped before the disk is nearly full, and
 # that circuit, while it is not compiled yet, is not started without the room it was seen to need.
-DISK_FLOOR_GB = 12
+# PF_DISK_FLOOR_GB sets another floor. A machine with less free disk than the floor cannot compile
+# at all; a lower floor leaves less room before the disk fills, so it is for a run one watches.
+DISK_FLOOR_GB = float(os.environ.get("PF_DISK_FLOOR_GB", "12"))
 ROOM_TO_COMPILE_GB = {"debtor_k1_m32768": 30}
 # Memory, where the host says how much is available (Linux). Compiling the circuit about one
 # buyer for requests of 16,384 bytes grew by about 1.5 GB a second to a peak of 28,123,104 kB
@@ -150,7 +152,7 @@ def compiled(name):
                 if free_disk_gb() < DISK_FLOOR_GB:
                     p.kill()
                     p.communicate()
-                    raise StepFailed(f"compiling {name}: stopped, free disk fell under {DISK_FLOOR_GB} GB "
+                    raise StepFailed(f"compiling {name}: stopped, free disk fell under {DISK_FLOOR_GB:g} GB "
                                      "(the compiler's memory was going to swap)")
                 available = free_memory_gb()
                 if available is not None and available < MEMORY_FLOOR_GB:
