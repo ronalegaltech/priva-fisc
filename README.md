@@ -347,6 +347,7 @@ Apple M3, 16 GB.
 | 25 invoices (10 + 10 + 5) | same circuits, two nodes | 145 s | 4 to 6 GB per leaf | 10.7 KB |
 | 100 invoices (10 leaves) | same circuits, nine nodes | 426 s (13 Nov 2026) | 4 to 6 GB per leaf | 10.7 KB |
 | 1,000 invoices (100 leaves) | same circuits, 99 nodes | 4,043 s, 67 minutes (13 Nov 2026) | 5.3 GB at most | 10.7 KB |
+| 4,096 invoices (410 leaves) | same circuits, 409 nodes | 21,348 s, 5 h 56 min at low priority on a machine in use (27 Dec 2026) | 8.4 GB at most | 10.7 KB |
 | 5 invoices of 30 lines (one leaf of 5 requests of up to 8,192 bytes) | 3,835,607 per leaf | 72 s | about 5 GB | 10.7 KB |
 | 7 invoices of 30 lines (two such leaves, one node) | same circuits | 120 s | about 5 GB | 10.7 KB |
 | 3 invoices of 70 lines (one leaf of 3 requests of up to 16,384 bytes) | 4,028,042 per leaf | 89 s | about 5 GB | 10.7 KB |
@@ -358,14 +359,17 @@ Apple M3, 16 GB.
 | one spot-check opening | 8,387 for a leaf of 10; 7,959 and 7,758 for leaves of 5 and 3 | about 1 s | under 0.1 GB | 17 KB file |
 
 Time is the whole run of `pf.py prove` on invented invoices, from signed requests to a proof on disk
-(23 Nov 2026; the four rows about one buyer 24 Nov 2026; the two rows dated otherwise were run on
-circuits about one percent smaller and not again). The circuits about one buyer grew by two gates
+(23 Nov 2026; the four rows about one buyer 24 Nov 2026; the two rows of 13 Nov 2026 were run on
+circuits about one percent smaller and not again; the row of 4,096 invoices is of 27 Dec 2026, see
+`docs/measurements/m3-agg-4096-2026-12-27.md`). The circuits about one buyer grew by two gates
 for each byte of a request on 27 Dec 2026 (see Limits): the gates of the row for 4,096 bytes are of
 that day and its time is the earlier one, and the three rows for longer requests stand as measured
 before, because those circuits have not been compiled since. An aggregate costs about 40 s more for
 every further leaf of ten short invoices and about 48 s for every further leaf of five longer ones;
 times vary by a tenth from run to run. Leaves are proved one after another, so memory does not grow
-with the number of invoices. The statement about one buyer has 385,257 gates for one invoice and
+with the number of invoices. The resident memory of a step varies from run to run all the same: the
+largest of a run of 13 invoices was 6.4 GB and of the run of 4,096 invoices 8.4 GB, both on 27 Dec
+2026. The statement about one buyer has 385,257 gates for one invoice and
 3,756,258 for ten. The limit of the setup used is 4,194,304 gates, and the large circuits were sized
 to it: the leaf of three long requests sits 4% under it.
 
@@ -482,9 +486,10 @@ on neither network.
 - Invoice type and corrective references are not read yet. The seller's tax number is not read
   from the invoice on purpose: it is a field the taxpayer writes, while the signing certificate
   carries the same identity vouched for by the certificate authority.
-- An aggregate holds up to 4,096 invoices (the capacity of the sorted-list circuit). At the speed
-  measured above that is between four and five hours on a laptop; nothing above 1,000 invoices
-  has been run.
+- An aggregate holds up to 4,096 invoices (the capacity of the sorted-list circuit). A run of that
+  size took 5 h 56 min on a laptop in use, at low priority (27 Dec 2026,
+  `docs/measurements/m3-agg-4096-2026-12-27.md`, with the proof); more invoices than that are not
+  proved together.
 - The tool needs both signed files of every invoice: the taxpayer's request and the authority's
   receipt. The receipt cannot be made again later. Montenegro's fiscalization law does not oblige
   the taxpayer or the invoicing software to keep these messages; the tax administration's

@@ -1,0 +1,15 @@
+{
+ "circuit": "agg_top",
+ "threshold_cents": 376273798,
+ "context": "0x4096",
+ "year": 2026,
+ "leaf_keys_hash": "0x1cf73a6d4481cd545f13e93882a0113b2b093c69924b0f0f173478dd554e99c",
+ "node_vk_hash": "0x1ca984ad833f56269195a664d711186fbdcc2c346e518e612d12b15821b07ac4",
+ "sorted_vk_hash": "0x7134156bb99472f1d232b657bb0eca6ac6bee9556f8cb67b1bf360740b0d543",
+ "taxpayer_key_hash": "0x2b2410db9fa68a85b2c9157fc9a3489506eec1467abfd624fefee0ced22b7f11",
+ "issuer_key_hash": "0x2a3e87c9bce444123c5dae78f6b7146316e49da25099815576c8f23cfe88470e",
+ "starts_at_ordinal_one": true,
+ "invoice_count": 4096,
+ "opening_root": "0x2a7996d168512dcc691b232a51b60fad9a300ede0db5f05fdac4194642320cc5",
+ "scope_nullifier": "0x1e8535d3b95f727ba0e551acb8daeaded935eeae425b252295ee641f138ed165"
+}
